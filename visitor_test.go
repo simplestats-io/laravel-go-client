@@ -400,13 +400,19 @@ func TestUntrustedForwardedForHeadersAreIgnored(t *testing.T) {
 	}
 }
 
-func TestHeadersWithBytesOutsideUTF8AreReadLossily(t *testing.T) {
+func TestAUserAgentWithBytesOutsideUTF8IsHashedAndSentAsIs(t *testing.T) {
 	client := visitorApp(t, "cache")
 	queued := queuetest.New(client)
+	userAgent := "Mozilla/5.0 (Linux; Android 13; Gr\xe4t) Firefox/128.0"
 
-	client.WithIP("8.8.8.8").WithHeader("User-Agent", "Mozilla/5.0 (Linux; Android 13; Gr\xe4t) Firefox/128.0").Get("/test").AssertOK()
+	client.WithIP("8.8.8.8").WithHeader("User-Agent", userAgent).Get("/test").AssertOK()
 
-	if got := onlyVisitor(t, queued)["user_agent"]; got != "Mozilla%2F5.0+%28Linux%3B+Android+13%3B+Gr%EF%BF%BDt%29+Firefox%2F128.0" {
+	payload := onlyVisitor(t, queued)
+	day := date.Now(client.Context()).UTC().Format("2006-01-02")
+	if got := payload["user_agent"]; got != "Mozilla%2F5.0+%28Linux%3B+Android+13%3B+Gr%E4t%29+Firefox%2F128.0" {
+		t.Fatalf("got %v", got)
+	}
+	if got := payload["visitor_hash"]; got != rules.VisitorHash("8.8.8.8", userAgent, day, config.From(client.Context()).App.Key) {
 		t.Fatalf("got %v", got)
 	}
 }

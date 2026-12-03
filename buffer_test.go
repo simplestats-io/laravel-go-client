@@ -1,6 +1,7 @@
 package simplestats
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"strings"
@@ -77,16 +78,24 @@ func TestTheBufferIsBounded(t *testing.T) {
 	}
 }
 
-func TestLargeBuffersAreSplitIntoBatchesOf1000WithTheirOwnIDs(t *testing.T) {
+func TestLargeBuffersAreSplitIntoBatchesWithTheirOwnIDs(t *testing.T) {
 	b := newPageViewBuffer()
 
 	for i := range 2500 {
-		b.record(fmt.Sprintf("%032x", i), "/", minute)
+		b.record(fmt.Sprintf("%032x", i), "/"+strings.Repeat("a", i%200), minute)
 	}
 	b.seal()
 
-	if len(b.pending) != 3 || len(b.pending[0].views) != 1000 || len(b.pending[2].views) != 500 {
-		t.Fatalf("got %d batches", len(b.pending))
+	total := 0
+	for _, pending := range b.pending {
+		encoded, _ := json.Marshal(pending.views)
+		if len(pending.views) > maxBatchEntries || len(encoded) > maxBatchBytes {
+			t.Fatalf("got a batch of %d views and %d bytes", len(pending.views), len(encoded))
+		}
+		total += len(pending.views)
+	}
+	if total != 2500 || len(b.pending) < 3 {
+		t.Fatalf("got %d views in %d batches", total, len(b.pending))
 	}
 	if b.pending[0].id == b.pending[1].id || len(b.pending[0].id) != 36 {
 		t.Fatalf("got batch ids %q and %q", b.pending[0].id, b.pending[1].id)

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"hash/maphash"
+	"iter"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -38,7 +39,8 @@ const (
 	// runs in a queue worker, the buffer lives in the server process.
 	pauseCacheKey = "simplestats:page_views:paused_until"
 
-	maxBatchEntries     = 1000 // the API rejects batches with more items
+	maxBatchEntries     = 1000   // the API rejects batches with more items
+	maxBatchBytes       = 48_000 // keeps a job below the payload limits of beanstalkd and SQS
 	maxPerVisitorDay    = 100
 	maxBufferedEntries  = 10_000
 	maxPendingViews     = 10_000
@@ -146,7 +148,8 @@ func (c *Client) qualifiesPing(r *web.Request, page string, status int) bool {
 		r.Method == http.MethodGet &&
 		!isSpeculative(r.Header) &&
 		status < 400 &&
-		c.inScope(page)
+		c.inScope(page) &&
+		!isAuthenticatedRoute(r)
 }
 
 // inScope: pages of non-page files and except paths never count.
@@ -367,6 +370,27 @@ func (b *pageViewBuffer) flush(ctx context.Context, active bool, queueName strin
 	}
 }
 
+// chunkBatches splits views at maxBatchEntries or maxBatchBytes of JSON, whichever comes first.
+func chunkBatches(views []view) iter.Seq[[]view] {
+	return func(yield func([]view) bool) {
+		start, bytes := 0, 0
+		for i, v := range views {
+			encoded, _ := json.Marshal(v)
+			size := len(encoded) + 1 // the comma between views
+			if i > start && (bytes+size > maxBatchBytes || i-start >= maxBatchEntries) {
+				if !yield(views[start:i]) {
+					return
+				}
+				start, bytes = i, 0
+			}
+			bytes += size
+		}
+		if start < len(views) {
+			yield(views[start:])
+		}
+	}
+}
+
 func (b *pageViewBuffer) seal() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -385,7 +409,7 @@ func (b *pageViewBuffer) seal() {
 		return cmp.Or(cmp.Compare(a.T, b.T), cmp.Compare(a.H, b.H), cmp.Compare(a.P, b.P))
 	})
 
-	for chunk := range slices.Chunk(views, maxBatchEntries) {
+	for chunk := range chunkBatches(views) {
 		b.pending = append(b.pending, batch{id: str.UUID7(), views: chunk})
 	}
 

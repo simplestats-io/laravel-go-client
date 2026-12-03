@@ -79,3 +79,13 @@ func TestTheStatusCommandWorksWhileTrackingIsDisabled(t *testing.T) {
 
 	client.Command("simplestats:status").AssertSuccessful().AssertOutputContains("disabled (SIMPLESTATS_ENABLED=false)")
 }
+
+func TestTheStatusCommandWarnsAboutAProcessLocalCacheStore(t *testing.T) {
+	client := newApp(t, withEnv(map[string]string{"QUEUE_CONNECTION": "database", "CACHE_STORE": "memory"}))
+
+	client.Command("simplestats:status --skip-api").AssertSuccessful().AssertOutputContains("memory, use a shared store")
+
+	client = newApp(t, withEnv(map[string]string{"QUEUE_CONNECTION": "database", "CACHE_STORE": "database"}))
+
+	client.Command("simplestats:status --skip-api").AssertSuccessful().AssertOutputMissing("use a shared store")
+}

@@ -400,7 +400,7 @@ On the `sync` queue connection the API calls of a request run in that background
 
 The package counts the pages each visitor opens, so you see how deep visitors from each channel, campaign and entry page browse, and which pages are viewed most. Page views are on by default and do not count against your monthly event quota.
 
-Your app runs as one long-lived process, so each server process collects page views in memory and sends them as one batch per minute through your queue (and when the server shuts down). They stay off while your default queue connection is `sync`, because every batch would then be sent inside a page request. To turn page views off, set `SIMPLESTATS_PAGE_VIEWS=false`.
+Your app runs as one long-lived process, so each server process collects page views in memory and sends them as one batch per minute through your queue (and when the server shuts down, as long as the server's other background work finishes within `SERVER_SHUTDOWN_TIMEOUT`). They stay off while your default queue connection is `sync`, because every batch would then be sent inside a page request. To turn page views off, set `SIMPLESTATS_PAGE_VIEWS=false`.
 
 Document requests, Inertia visits, Livewire `wire:navigate`, Turbo Drive and htmx boosted navigations count. Prefetches, partial reloads, JSON responses, downloads, error pages, paths in `except` and routes behind `auth.Authenticate`, `auth.RequireVerifiedEmail` or an `auth.Via` request guard (logged-in app usage) do not. A page forwarded with `X-Page` or `?page=` counts without its query and fragment.
 
@@ -432,7 +432,7 @@ Pick a path that looks like a regular asset: paths containing "track", "stats", 
 
 ## Tracking Storage
 
-A visitor is tracked once per day. Its attribution (UTMs, referer, entry page, visitor properties) is kept for the rest of the day, so a registration or payment later in the visit is linked to the channel it came from. By default it lives in the visitor's session. For stateless setups without a session cookie, set `SIMPLESTATS_TRACKING_STORAGE=cache` and `SIMPLESTATS_MIDDLEWARE_GROUPS=api` (or `web,api`). With `session` storage, requests without a session (every request in the `api` group) are not tracked at all, otherwise each of them would count as a new visitor. The cache storage, skip hints and the page view pause use your app's default cache store; use a shared store (database, redis) when web server and queue worker run as separate processes.
+A visitor is tracked once per day. Its attribution (UTMs, referer, entry page, visitor properties) is kept for the rest of the day, so a registration or payment later in the visit is linked to the channel it came from. By default it lives in the visitor's session. For stateless setups without a session cookie, set `SIMPLESTATS_TRACKING_STORAGE=cache` and `SIMPLESTATS_MIDDLEWARE_GROUPS=api` (or `web,api`). With `session` storage, requests without a session (every request in the `api` group) are not tracked at all, otherwise each of them would count as a new visitor. The cache storage, skip hints and the page view pause use your app's default cache store; use a shared store (database, redis) when web server and queue worker run as separate processes. `laravel simplestats:status` warns when the store is `memory`.
 
 ## Bot Detection
 

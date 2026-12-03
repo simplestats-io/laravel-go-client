@@ -147,6 +147,11 @@ func modelKey(m any) any {
 		return ider.TrackingID()
 	}
 
+	return primaryKey(m)
+}
+
+// primaryKey is the model's own key, the id the session guard stores on login.
+func primaryKey(m any) any {
 	value := indirect(reflect.ValueOf(m))
 	if value.Kind() != reflect.Struct {
 		return nil

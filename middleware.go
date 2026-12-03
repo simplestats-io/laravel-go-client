@@ -190,7 +190,9 @@ func (c *Client) track(r *web.Request, next web.Next) *web.Response {
 		ownDomains: append([]string{appConfig.App.URL}, c.config.OwnDomains...),
 		ip:         ip.Resolve(r.IP(), r.Header),
 	}
-	t.userAgent = t.info.header("User-Agent")
+	// Read raw, not lossily: the hash and the sent user agent must match the other clients' for
+	// the same bytes (PHP keeps obs-text such as Latin-1 as is).
+	t.userAgent = t.info.headers.Get("User-Agent")
 	t.hash = rules.VisitorHash(t.ip, t.userAgent, day, appConfig.App.Key)
 	t.beacon = c.beaconContextOf(&t.info, t.ownDomains)
 

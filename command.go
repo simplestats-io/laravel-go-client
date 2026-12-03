@@ -93,6 +93,7 @@ func (s *statusCommand) Run(ctx context.Context, c *console.Console) error {
 
 	connection, driver := queueConnection(appConfig)
 	report.detail("Queue connection", fmt.Sprintf("%s (driver %q, queue %q)", cmp.Or(connection, "none"), cmp.Or(driver, "unknown"), cfg.Queue), plain)
+	cacheStore(report, appConfig.Cache.Store, driver)
 
 	if client.botDetector != nil {
 		report.detail("Bot detection", "your own detector (DetectBots)", info)
@@ -121,6 +122,18 @@ func (s *statusCommand) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	return nil
+}
+
+// cacheStore: the queue worker writes skip hints and the page view pause into the cache for the
+// server to read, which a store that lives inside one process never passes on.
+func cacheStore(report *statusReport, store, queueDriver string) {
+	if (store == "memory" || store == "discard") && queueDriver != "sync" {
+		report.detail("Cache store", fmt.Sprintf("%s, use a shared store (database, redis) so the queue worker's skip hints and page view pause reach the server (CACHE_STORE)", store), comment)
+
+		return
+	}
+
+	report.detail("Cache store", store, plain)
 }
 
 func (s *statusCommand) pageViews(ctx context.Context, report *statusReport, client *Client, appConfig *config.Config) {

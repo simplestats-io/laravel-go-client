@@ -127,7 +127,7 @@ func (c *Client) userUpdated(ctx context.Context, user any, changed func(column 
 	// logged in): its login was skipped while the condition failed, so count one now. When it
 	// passed before the login (an SSO user created verified), the login itself is tracked, so
 	// adding one here would count it twice.
-	addLogin := sessionUser(ctx) != "" && sessionUser(ctx) == keyString(modelKey(user))
+	addLogin := sessionUser(ctx) != "" && sessionUser(ctx) == keyString(primaryKey(user))
 
 	c.trackUser(ctx, user, addLogin)
 }

@@ -165,6 +165,7 @@ func TestRoutesBehindARequestGuardAreNoPageViews(t *testing.T) {
 
 	b.Get("/pricing").AssertOK()
 	b.Get("/token-area").AssertOK()
+	b.WithHeader("Sec-Fetch-Dest", "empty").WithHeader("X-Page", "/docs").Get("/token-area").AssertOK()
 
 	if got := pages(flushedViews(t, client, queued)); !reflect.DeepEqual(got, map[string]int{"/pricing": 1}) {
 		t.Fatalf("got %v", got)

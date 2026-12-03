@@ -214,6 +214,56 @@ func TestTheSkippedLoginCountsWhenTheConditionPassesInTheUsersSession(t *testing
 	}
 }
 
+// PublicUser is known to SimpleStats by a reference of its own, not by its key.
+type PublicUser struct {
+	ID        int64     `json:"id"`
+	Email     string    `json:"email"`
+	Verified  bool      `json:"verified"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func (PublicUser) TableName() string { return "users" }
+
+func (u *PublicUser) TrackingID() any { return "user-" + strconv.FormatInt(u.ID, 10) }
+
+func (u *PublicUser) PassesTrackingCondition() bool { return u.Verified }
+
+func (u *PublicUser) WatchTrackingFields() []string { return []string{"verified"} }
+
+func TestTheSkippedLoginCountsForAUserWithATrackingID(t *testing.T) {
+	client := newApp(t, withOptions(simplestats.TrackUsers[PublicUser]()), withRoutes(func(route *routing.Router) {
+		route.Get("/login", func(r *web.Request) *web.Response {
+			user := createUser(t, r, "taylor@laravel.com", false)
+			if err := auth.Login(r, &user, false); err != nil {
+				return web.Fail(err)
+			}
+
+			return web.HTML("ok")
+		})
+		route.Get("/verify", func(r *web.Request) *web.Response {
+			user, err := model.Find[PublicUser](r, int64(1))
+			if err != nil {
+				return web.Fail(err)
+			}
+			if err := model.Update(r, &user, db.Values{"verified": true}); err != nil {
+				return web.Fail(err)
+			}
+
+			return web.HTML("ok")
+		})
+	}))
+	queued := queuetest.New(client)
+
+	client.Get("/login").AssertOK()
+	client.Get("/verify").AssertOK()
+
+	payloads := sent(t, queued, "stats-user")
+	if len(payloads) != 1 || payloads[0]["id"] != "user-1" || payloads[0]["add_login"] != true {
+		t.Fatalf("got %v", payloads)
+	}
+}
+
 func keyOf(user User) string {
 	return strconv.FormatInt(user.ID, 10)
 }
