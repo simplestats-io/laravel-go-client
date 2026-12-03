@@ -2,6 +2,18 @@
 
 All notable changes to `github.com/simplestats-io/laravel-go-client` will be documented in this file.
 
+## v1.0.1 - 2026-12-03
+
+### Fixed
+
+- Page view pings (`X-Page` header or `?page=`) sent from a route behind the auth middleware are no longer counted, the same as a regular request to such a route.
+- Large page view buffers are split into batches of at most 1000 entries and 48 KB, each with its own batch id, so the API no longer rejects an oversized batch.
+- A login is now recognized for user models with a `TrackingID`: the session user is compared with the model's primary key, not with its tracking id.
+- The visitor hash is built from the raw `User-Agent` header, so a user agent with bytes outside UTF-8 gives the same hash as the PHP client.
+- `laravel simplestats:status` warns when the cache store is `memory` or `discard` while the queue is not `sync`: the page view pause and the cache tracking storage would not reach the queue worker.
+
+Update with `go get github.com/simplestats-io/laravel-go-client@v1.0.1`.
+
 ## v1.0.0 - 2026-12-03
 
 The first release of the official SimpleStats client for [Laravel Go](https://laravel.com/go). It tracks the same data as the PHP client and sends it to the same dashboard. Setup and every option are explained in the [README](https://github.com/simplestats-io/laravel-go-client#readme).
