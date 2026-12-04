@@ -2,6 +2,18 @@
 
 All notable changes to `github.com/simplestats-io/laravel-go-client` will be documented in this file.
 
+## v1.1.0 - 2026-12-04
+
+### Upgrade notes
+
+This release requires Laravel for Go 0.2. Run `go get go.laravel.com@v0.2.0` and apply the upgrade guide bundled with `go.laravel.com` (`docs/upgrade.md`). Applications that stay on Laravel for Go 0.1 keep using version 1.0 of this package.
+
+### Changed
+
+- Support Laravel for Go 0.2
+
+**Full Changelog**: https://github.com/simplestats-io/laravel-go-client/compare/v1.0.1...v1.1.0
+
 ## v1.0.1 - 2026-12-03
 
 ### Fixed
