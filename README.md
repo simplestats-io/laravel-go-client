@@ -24,7 +24,7 @@ Everything runs on your server: no JavaScript snippet, no cookies of its own, no
 
 ## Requirements
 
-- Laravel Go 0.1 (`go.laravel.com`)
+- Laravel Go 0.2 (`go.laravel.com`). Use version 1.0 of this package with Laravel Go 0.1.
 - Go 1.27 or later
 - A queue connection other than `sync` for page views (see [Queue](#queue))
 - A SimpleStats project and its API token
